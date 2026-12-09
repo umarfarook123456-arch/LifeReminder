@@ -1,0 +1,94 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#172554">
+<title>LifeReminder</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#172554}
+header{background:#172554;color:white;padding:25px 20px;border-radius:0 0 22px 22px}
+header h1{margin:0;font-size:27px}
+header p{margin:8px 0 0;color:#cbd5e1}
+main{padding:18px;max-width:650px;margin:auto}
+.card{background:white;padding:18px;border-radius:16px;margin-bottom:16px;box-shadow:0 3px 12px #0000000c}
+h2{font-size:19px;margin-top:0}
+input,select,button{width:100%;padding:13px;margin:7px 0;border:1px solid #cbd5e1;border-radius:9px;font-size:15px}
+button{background:#2563eb;color:white;border:0;font-weight:bold;cursor:pointer}
+.reminder{border-left:4px solid #2563eb;padding:12px;margin:12px 0;background:#f8fafc;border-radius:8px}
+.reminder strong{display:block;margin-bottom:5px}
+.delete{background:#dc2626;padding:8px;margin-top:8px}
+.small{color:#64748b;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<h1>LifeReminder 🔔</h1>
+<p>Never miss what matters.</p>
+</header>
+<main>
+<div class="card">
+<h2>Add a reminder</h2>
+<input id="title" placeholder="What do you need to remember?">
+<select id="category">
+<option>Personal</option>
+<option>Vehicle</option>
+<option>Documents</option>
+<option>Bills</option>
+<option>Health</option>
+<option>Family</option>
+</select>
+<input id="date" type="date">
+<input id="time" type="time">
+<button onclick="addReminder()">+ Save reminder</button>
+<p class="small">Your reminders are stored on this device.</p>
+</div>
+<div class="card">
+<h2>My reminders</h2>
+<div id="reminders"></div>
+</div>
+</main>
+<script>
+let reminders=JSON.parse(localStorage.getItem("lifeReminders")||"[]");
+function display(){
+const area=document.getElementById("reminders");
+area.innerHTML="";
+if(!reminders.length){area.innerHTML="<p class='small'>No reminders yet. Add your first one above!</p>";return;}
+reminders.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+reminders.forEach((r,i)=>{
+const div=document.createElement("div");
+div.className="reminder";
+const title=document.createElement("strong");
+title.textContent=r.title;
+const info=document.createElement("div");
+info.textContent=r.category+" • "+r.date+" • "+r.time;
+const del=document.createElement("button");
+del.className="delete";
+del.textContent="Delete";
+del.onclick=()=>{reminders.splice(i,1);save();};
+div.append(title,info,del);
+area.appendChild(div);
+});
+}
+function save(){
+localStorage.setItem("lifeReminders",JSON.stringify(reminders));
+display();
+}
+function addReminder(){
+const title=document.getElementById("title").value.trim();
+const category=document.getElementById("category").value;
+const date=document.getElementById("date").value;
+const time=document.getElementById("time").value;
+if(!title||!date||!time){alert("Please enter a title, date and time.");return;}
+reminders.push({title,category,date,time});
+save();
+document.getElementById("title").value="";
+document.getElementById("date").value="";
+document.getElementById("time").value="";
+}
+display();
+</script>
+</body>
+</html>
