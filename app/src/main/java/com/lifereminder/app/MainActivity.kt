@@ -72,7 +72,7 @@ class MainActivity : ComponentActivity() {
         }
 
         @JavascriptInterface
-        fun cancel(id: Int) {
+        fun cancel(id: Long) {
             runOnUiThread {
                 ReminderScheduler.cancelReminder(
                     this@MainActivity,
