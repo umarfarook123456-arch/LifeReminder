@@ -97,131 +97,177 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 
 <footer>LifeReminder © 2026<br>Remember what matters. Live better.</footer>
 
-<script>
-let reminders=JSON.parse(localStorage.getItem("lifeReminders")||"[]");
-let editId=null;
 
-function store(){
-localStorage.setItem("lifeReminders",JSON.stringify(reminders));
+let reminders = JSON.parse(localStorage.getItem("lifeReminders") || "[]");
+let editId = null;
+
+function store() {
+    localStorage.setItem("lifeReminders", JSON.stringify(reminders));
+    display();
+}
+
+function saveReminder() {
+    const title = document.getElementById("title").value.trim();
+    const category = document.getElementById("category").value;
+    const date = document.getElementById("date").value;
+    const time = document.getElementById("time").value;
+    const repeat = document.getElementById("repeat").value;
+
+    if (!title || !date || !time) {
+        alert("Please enter title, date and time.");
+        return;
+    }
+
+    const item = {
+        id: editId !== null ? editId : Date.now(),
+        title,
+        category,
+        date,
+        time,
+        repeat
+    };
+
+    const existing = reminders.findIndex(r => r.id === item.id);
+
+    if (existing !== -1) {
+        reminders[existing] = item;
+    } else {
+        reminders.push(item);
+    }
+
+    // Connect reminder to Android notification scheduler
+    if (window.AndroidReminder) {
+        window.AndroidReminder.cancel(Number(item.id));
+
+        window.AndroidReminder.schedule(
+            Number(item.id),
+            item.title,
+            item.category + " reminder",
+            item.date,
+            item.time
+        );
+    }
+
+    resetForm();
+    store();
+}
+
+function resetForm() {
+    document.getElementById("title").value = "";
+    document.getElementById("date").value = "";
+    document.getElementById("time").value = "";
+    document.getElementById("repeat").value = "none";
+
+    editId = null;
+
+    document.getElementById("formTitle").textContent = "Create a reminder";
+    document.getElementById("saveBtn").textContent = "+ Save reminder";
+    document.getElementById("cancelBtn").style.display = "none";
+}
+
+function cancelEdit() {
+    resetForm();
+}
+
+function editReminder(id) {
+    const r = reminders.find(x => x.id === id);
+    if (!r) return;
+
+    editId = id;
+
+    document.getElementById("title").value = r.title;
+    document.getElementById("category").value = r.category;
+    document.getElementById("date").value = r.date;
+    document.getElementById("time").value = r.time;
+    document.getElementById("repeat").value = r.repeat || "none";
+
+    document.getElementById("formTitle").textContent = "Edit reminder";
+    document.getElementById("saveBtn").textContent = "Update reminder";
+    document.getElementById("cancelBtn").style.display = "block";
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function deleteReminder(id) {
+    if (confirm("Delete this reminder?")) {
+
+        if (window.AndroidReminder) {
+            window.AndroidReminder.cancel(Number(id));
+        }
+
+        reminders = reminders.filter(r => r.id !== id);
+        store();
+    }
+}
+
+function display() {
+    const area = document.getElementById("reminders");
+    area.innerHTML = "";
+
+    const now = new Date();
+    const today = now.getFullYear() + "-" +
+        String(now.getMonth() + 1).padStart(2, "0") + "-" +
+        String(now.getDate()).padStart(2, "0");
+
+    const currentTime = String(now.getHours()).padStart(2, "0") +
+        ":" + String(now.getMinutes()).padStart(2, "0");
+
+    document.getElementById("total").textContent = reminders.length;
+
+    document.getElementById("upcoming").textContent =
+        reminders.filter(r =>
+            (r.date + r.time) >= (today + currentTime)
+        ).length;
+
+    const search = document.getElementById("search").value.toLowerCase();
+    const filter = document.getElementById("filter").value;
+
+    const list = reminders.filter(r =>
+        r.title.toLowerCase().includes(search) &&
+        (filter === "All" || r.category === filter)
+    ).sort((a, b) =>
+        (a.date + a.time).localeCompare(b.date + b.time)
+    );
+
+    if (!list.length) {
+        area.innerHTML =
+            '<div class="empty">No reminders found.<br>Add something important to remember!</div>';
+        return;
+    }
+
+    list.forEach(r => {
+        const div = document.createElement("div");
+        div.className = "reminder";
+
+        const title = document.createElement("strong");
+        title.textContent = r.title;
+
+        const info = document.createElement("div");
+        info.className = "small";
+        info.textContent = r.category + " • " + r.date + " • " +
+            r.time + " • Repeat: " + (r.repeat || "none");
+
+        const actions = document.createElement("div");
+        actions.className = "actions";
+
+        const edit = document.createElement("button");
+        edit.className = "edit";
+        edit.textContent = "Edit";
+        edit.onclick = () => editReminder(r.id);
+
+        const del = document.createElement("button");
+        del.className = "delete";
+        del.textContent = "Delete";
+        del.onclick = () => deleteReminder(r.id);
+
+        actions.append(edit, del);
+        div.append(title, info, actions);
+        area.append(div);
+    });
+}
+
 display();
-}
 
-function saveReminder(){
-const title=document.getElementById("title").value.trim();
-const category=document.getElementById("category").value;
-const date=document.getElementById("date").value;
-const time=document.getElementById("time").value;
-const repeat=document.getElementById("repeat").value;
-
-if(!title||!date||!time){
-alert("Please enter title, date and time.");
-return;
-}
-
-const item={id:editId||Date.now(),title,category,date,time,repeat};
-
-if(editId!==null){
-const index=reminders.findIndex(r=>r.id===editId);
-if(index!==-1) reminders[index]=item;
-}else{
-reminders.push(item);
-}
-
-resetForm();
-store();
-}
-
-function resetForm(){
-document.getElementById("title").value="";
-document.getElementById("date").value="";
-document.getElementById("time").value="";
-document.getElementById("repeat").value="none";
-editId=null;
-document.getElementById("formTitle").textContent="Create a reminder";
-document.getElementById("saveBtn").textContent="+ Save reminder";
-document.getElementById("cancelBtn").style.display="none";
-}
-
-function cancelEdit(){resetForm();}
-
-function editReminder(id){
-const r=reminders.find(x=>x.id===id);
-if(!r)return;
-editId=id;
-document.getElementById("title").value=r.title;
-document.getElementById("category").value=r.category;
-document.getElementById("date").value=r.date;
-document.getElementById("time").value=r.time;
-document.getElementById("repeat").value=r.repeat||"none";
-document.getElementById("formTitle").textContent="Edit reminder";
-document.getElementById("saveBtn").textContent="Update reminder";
-document.getElementById("cancelBtn").style.display="block";
-window.scrollTo({top:0,behavior:"smooth"});
-}
-
-function deleteReminder(id){
-if(confirm("Delete this reminder?")){
-reminders=reminders.filter(r=>r.id!==id);
-store();
-}
-}
-
-function display(){
-const area=document.getElementById("reminders");
-area.innerHTML="";
-
-const now=new Date();
-const today=now.toISOString().slice(0,10);
-
-document.getElementById("total").textContent=reminders.length;
-document.getElementById("upcoming").textContent=
-reminders.filter(r=>(r.date+r.time)>=(today+now.toTimeString().slice(0,5))).length;
-
-const search=document.getElementById("search").value.toLowerCase();
-const filter=document.getElementById("filter").value;
-
-const list=reminders.filter(r=>
-r.title.toLowerCase().includes(search)&&
-(filter==="All"||r.category===filter)
-).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
-
-if(!list.length){
-area.innerHTML='<div class="empty">No reminders found.<br>Add something important to remember!</div>';
-return;
-}
-
-list.forEach(r=>{
-const div=document.createElement("div");
-div.className="reminder";
-
-const title=document.createElement("strong");
-title.textContent=r.title;
-
-const info=document.createElement("div");
-info.className="small";
-info.textContent=r.category+" • "+r.date+" • "+r.time+" • Repeat: "+(r.repeat||"none");
-
-const actions=document.createElement("div");
-actions.className="actions";
-
-const edit=document.createElement("button");
-edit.className="edit";
-edit.textContent="Edit";
-edit.onclick=()=>editReminder(r.id);
-
-const del=document.createElement("button");
-del.className="delete";
-del.textContent="Delete";
-del.onclick=()=>deleteReminder(r.id);
-
-actions.append(edit,del);
-div.append(title,info,actions);
-area.append(div);
-});
-}
-
-display();
-</script>
 </body>
 </html>
 
