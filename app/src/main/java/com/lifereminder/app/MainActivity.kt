@@ -60,7 +60,7 @@ class MainActivity : ComponentActivity() {
                 runOnUiThread {
                     ReminderScheduler.scheduleReminder(
                         this@MainActivity,
-                        id.hashCode()
+                        id.hashCode(),
                         title,
                         message,
                         triggerTime
