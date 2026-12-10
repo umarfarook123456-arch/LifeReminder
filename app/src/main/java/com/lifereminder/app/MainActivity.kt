@@ -60,7 +60,7 @@ class MainActivity : ComponentActivity() {
                 runOnUiThread {
                     ReminderScheduler.scheduleReminder(
                         this@MainActivity,
-                        id,
+                        id.hashCode()
                         title,
                         message,
                         triggerTime
@@ -76,7 +76,7 @@ class MainActivity : ComponentActivity() {
             runOnUiThread {
                 ReminderScheduler.cancelReminder(
                     this@MainActivity,
-                    id
+                    id.hashCode()
                 )
             }
         }
