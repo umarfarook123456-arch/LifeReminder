@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#142B4A">
+<title>LifeReminder</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#142B4A}
+header{background:#142B4A;color:white;padding:25px 20px;border-radius:0 0 24px 24px}
+header h1{margin:0;font-size:28px}
+header p{color:#cbd5e1;margin-bottom:0}
+main{max-width:650px;margin:auto;padding:18px}
+.card{background:white;padding:18px;border-radius:17px;margin-bottom:16px;box-shadow:0 3px 14px #0000000b}
+h2{font-size:19px;margin-top:0}
+input,select,button{width:100%;padding:13px;margin:7px 0;border:1px solid #cbd5e1;border-radius:10px;font-size:15px}
+button{background:#2563eb;color:white;border:0;font-weight:bold}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat{background:#eff6ff;padding:16px;border-radius:13px}
+.stat strong{display:block;font-size:25px;margin-top:7px}
+.reminder{padding:14px;margin:12px 0;background:#f8fafc;border-left:4px solid #2563eb;border-radius:9px}
+.reminder strong{display:block;margin-bottom:6px}
+.actions{display:flex;gap:8px}
+.actions button{font-size:13px}
+.delete{background:#dc2626}
+.edit{background:#475569}
+.small{font-size:13px;color:#64748b}
+.empty{text-align:center;padding:20px;color:#64748b}
+footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+<h1>LifeReminder 🔔</h1>
+<p>Never miss what matters.</p>
+</header>
+
+<main>
+<div class="card">
+<h2>Your dashboard</h2>
+<div class="stats">
+<div class="stat">Total reminders<strong id="total">0</strong></div>
+<div class="stat">Upcoming<strong id="upcoming">0</strong></div>
+</div>
+</div>
+
+<div class="card">
+<h2 id="formTitle">Create a reminder</h2>
+<input id="title" placeholder="What do you need to remember?">
+<select id="category">
+<option>Personal</option>
+<option>Vehicle</option>
+<option>Documents</option>
+<option>Bills</option>
+<option>Health</option>
+<option>Family</option>
+<option>Birthday</option>
+<option>Anniversary</option>
+</select>
+<input id="date" type="date">
+<input id="time" type="time">
+<select id="repeat">
+<option value="none">No repeat</option>
+<option value="daily">Daily</option>
+<option value="weekly">Weekly</option>
+<option value="monthly">Monthly</option>
+<option value="yearly">Yearly</option>
+</select>
+<button onclick="saveReminder()" id="saveBtn">+ Save reminder</button>
+<button onclick="cancelEdit()" id="cancelBtn" style="display:none;background:#64748b">Cancel edit</button>
+<p class="small">Your reminders are saved locally on this device.</p>
+</div>
+
+<div class="card">
+<h2>Find reminders</h2>
+<input id="search" placeholder="Search reminders..." oninput="display()">
+<select id="filter" onchange="display()">
+<option value="All">All categories</option>
+<option>Personal</option>
+<option>Vehicle</option>
+<option>Documents</option>
+<option>Bills</option>
+<option>Health</option>
+<option>Family</option>
+<option>Birthday</option>
+<option>Anniversary</option>
+</select>
+</div>
+
+<div class="card">
+<h2>My reminders</h2>
+<div id="reminders"></div>
+</div>
+</main>
+
+<footer>LifeReminder © 2026<br>Remember what matters. Live better.</footer>
+
+<script>
+let reminders=JSON.parse(localStorage.getItem("lifeReminders")||"[]");
+let editId=null;
+
+function store(){
+localStorage.setItem("lifeReminders",JSON.stringify(reminders));
+display();
+}
+
+function saveReminder(){
+const title=document.getElementById("title").value.trim();
+const category=document.getElementById("category").value;
+const date=document.getElementById("date").value;
+const time=document.getElementById("time").value;
+const repeat=document.getElementById("repeat").value;
+
+if(!title||!date||!time){
+alert("Please enter title, date and time.");
+return;
+}
+
+const item={id:editId||Date.now(),title,category,date,time,repeat};
+
+if(editId!==null){
+const index=reminders.findIndex(r=>r.id===editId);
+if(index!==-1) reminders[index]=item;
+}else{
+reminders.push(item);
+}
+
+resetForm();
+store();
+}
+
+function resetForm(){
+document.getElementById("title").value="";
+document.getElementById("date").value="";
+document.getElementById("time").value="";
+document.getElementById("repeat").value="none";
+editId=null;
+document.getElementById("formTitle").textContent="Create a reminder";
+document.getElementById("saveBtn").textContent="+ Save reminder";
+document.getElementById("cancelBtn").style.display="none";
+}
+
+function cancelEdit(){resetForm();}
+
+function editReminder(id){
+const r=reminders.find(x=>x.id===id);
+if(!r)return;
+editId=id;
+document.getElementById("title").value=r.title;
+document.getElementById("category").value=r.category;
+document.getElementById("date").value=r.date;
+document.getElementById("time").value=r.time;
+document.getElementById("repeat").value=r.repeat||"none";
+document.getElementById("formTitle").textContent="Edit reminder";
+document.getElementById("saveBtn").textContent="Update reminder";
+document.getElementById("cancelBtn").style.display="block";
+window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function deleteReminder(id){
+if(confirm("Delete this reminder?")){
+reminders=reminders.filter(r=>r.id!==id);
+store();
+}
+}
+
+function display(){
+const area=document.getElementById("reminders");
+area.innerHTML="";
+
+const now=new Date();
+const today=now.toISOString().slice(0,10);
+
+document.getElementById("total").textContent=reminders.length;
+document.getElementById("upcoming").textContent=
+reminders.filter(r=>(r.date+r.time)>=(today+now.toTimeString().slice(0,5))).length;
+
+const search=document.getElementById("search").value.toLowerCase();
+const filter=document.getElementById("filter").value;
+
+const list=reminders.filter(r=>
+r.title.toLowerCase().includes(search)&&
+(filter==="All"||r.category===filter)
+).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+
+if(!list.length){
+area.innerHTML='<div class="empty">No reminders found.<br>Add something important to remember!</div>';
+return;
+}
+
+list.forEach(r=>{
+const div=document.createElement("div");
+div.className="reminder";
+
+const title=document.createElement("strong");
+title.textContent=r.title;
+
+const info=document.createElement("div");
+info.className="small";
+info.textContent=r.category+" • "+r.date+" • "+r.time+" • Repeat: "+(r.repeat||"none");
+
+const actions=document.createElement("div");
+actions.className="actions";
+
+const edit=document.createElement("button");
+edit.className="edit";
+edit.textContent="Edit";
+edit.onclick=()=>editReminder(r.id);
+
+const del=document.createElement("button");
+del.className="delete";
+del.textContent="Delete";
+del.onclick=()=>deleteReminder(r.id);
+
+actions.append(edit,del);
+div.append(title,info,actions);
+area.append(div);
+});
+}
+
+display();
+</script>
+</body>
+</html>
