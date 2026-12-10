@@ -36,7 +36,7 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface
         fun schedule(
-            id: Int,
+            id: Long,
             title: String,
             message: String,
             date: String,
