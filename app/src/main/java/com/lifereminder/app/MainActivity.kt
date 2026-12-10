@@ -2,13 +2,11 @@
 package com.lifereminder.app
 
 import android.os.Bundle
+import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.webkit.JavascriptInterface
+import android.util.Log
 import androidx.activity.ComponentActivity
-import java.text.SimpleDateFormat
-import java.util.Locale
-import java.util.TimeZone
 
 class MainActivity : ComponentActivity() {
 
@@ -21,64 +19,23 @@ class MainActivity : ComponentActivity() {
 
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
-        webView.webViewClient = WebViewClient()
+        webView.settings.databaseEnabled = true
+        webView.settings.allowFileAccess = true
 
-        webView.addJavascriptInterface(
-            ReminderBridge(),
-            "AndroidReminder"
-        )
+        webView.webChromeClient = WebChromeClient()
+
+        webView.webViewClient = object : WebViewClient() {
+            override fun onReceivedError(
+                view: WebView,
+                request: android.webkit.WebResourceRequest,
+                error: android.webkit.WebResourceError
+            ) {
+                Log.e("LifeReminder", "WebView error: ${error.description}")
+            }
+        }
 
         setContentView(webView)
+
         webView.loadUrl("file:///android_asset/index.html")
-    }
-
-    inner class ReminderBridge {
-
-        @JavascriptInterface
-        fun schedule(
-            id: Long,
-            title: String,
-            message: String,
-            date: String,
-            time: String
-        ) {
-            try {
-                val formatter = SimpleDateFormat(
-                    "yyyy-MM-dd HH:mm",
-                    Locale.US
-                )
-
-                formatter.timeZone = TimeZone.getDefault()
-
-                val parsedDate = formatter.parse("$date $time")
-                    ?: return
-
-                val triggerTime = parsedDate.time
-
-                if (triggerTime <= System.currentTimeMillis()) return
-
-                runOnUiThread {
-                    ReminderScheduler.scheduleReminder(
-                        this@MainActivity,
-                        id.hashCode(),
-                        title,
-                        message,
-                        triggerTime
-                    )
-                }
-            } catch (_: Exception) {
-                // Invalid date or time.
-            }
-        }
-
-        @JavascriptInterface
-        fun cancel(id: Long) {
-            runOnUiThread {
-                ReminderScheduler.cancelReminder(
-                    this@MainActivity,
-                    id.hashCode()
-                )
-            }
-        }
     }
 }
